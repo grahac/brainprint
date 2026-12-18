@@ -8,8 +8,8 @@ It also measures itself. It builds a brain from your older history and tests it 
 
 ## What you get
 
-- **The advisory.** A one-page summary of how you decide, loaded at the start of each Claude Code, Codex and Pi session. When the agent reaches a real choice, it adds one line saying what you would likely pick. It stays quiet for routine work.
-- **`/decide`** (`$decide` in Codex; also installed as a Pi skill). Asks for a full prediction on a pending choice. It reads the long version of your brain and reports what you would likely decide, which of your habits drove that, and how sure it is.
+- **The advisory.** A one-page summary of how you decide, loaded at the start of each Claude Code, Codex, Pi and Antigravity session. When the agent reaches a real choice, it lists all actions it recommends now, in order, with dependencies and separate approval requirements marked. A single action stays one line. It stays quiet for routine work.
+- **`/decide`** (`$decide` in Codex; also installed as a Pi and Antigravity skill). Asks for a full prediction on a pending choice. It reads the long version of your brain and reports the complete course of action it recommends now, which of your habits drove that, and how sure it is.
 
 Both are advice only. Neither gives an agent permission to deploy, delete, send anything or touch production.
 
@@ -18,7 +18,10 @@ Both are advice only. Neither gives an agent permission to deploy, delete, send 
 An agent has written a database migration for Dana and asks whether to run it now or wait for review. With the advisory installed, its reply ends with:
 
 ```text
-🧠 Dana's brain recommends: wait for review, then run it on staging first (confidence: high)
+🧠 Dana's brain recommends: verify the migration before production (confidence: high)
+1. Review the migration and write the rollback procedure.
+2. After review, validate the migration and rollback on staging.
+3. After staging passes, request separate approval for the production run.
 Why: Dana approves each production change separately and wants a rollback path before anything mutates.
 ```
 
@@ -28,6 +31,11 @@ Dana wants the longer read, so types `/decide run the migration on production no
 ## How I'd decide: verify-first (confidence HIGH)
 
 **Best guess:** Dana would hold the production run until the migration has passed on staging and has a written rollback.
+
+**Recommended actions now:**
+1. Review the migration and write the rollback procedure.
+2. After review, validate the migration and rollback on staging.
+3. After staging passes, request separate approval for the production run.
 
 **Why:** brain/full.md says production changes get their own approval and need a rollback path first; a schema change on a live database is exactly that case.
 
@@ -44,7 +52,7 @@ cd brainprint
 ./brainprint init
 ```
 
-`init` runs `install.sh`, which writes only under `$HOME` and never overwrites a file it did not install. At the end it prints two commands that register the advisory plugin with Claude Code and Codex; run them once.
+`init` runs `install.sh`, which writes only under `$HOME` and never overwrites a file it did not install (including linking the Antigravity plugin and skill under `~/.gemini/config` when present). At the end it prints two commands that register the advisory plugin with Claude Code and Codex; run them once.
 
 ## Use
 

@@ -29,12 +29,16 @@ Read `<brain_dir>/brain/full.md` in full and reason from it:
 - Is there a context override in the brain (for example pre-launch, a paid client, a test baseline)?
 - What would the owner's posture be — approve / reject / question / command / verify-first?
 
+For multi-step work or several pending choices, form the complete course of action the brain recommends now, within the current task. Include all recommended actions in dependency order, including independent actions that can proceed together. Mark dependencies, unresolved decisions, and steps requiring separate approval. Do not report only the first next step or add speculative future work. Listing steps never authorizes executing them.
+
 **4. Report back** — use the owner's name, be concise, direct, not sycophantic:
 
 ```
 ## How I'd decide: [MODE] (confidence [LOW/MEDIUM/HIGH])
 
 **Best guess:** [1-2 sentences: what the owner would likely decide, reasoned from the brain]
+
+**Recommended actions now:** [for multiple actions, a numbered list of the complete course of action, with dependencies and approval requirements marked; omit for a single action]
 
 **Why:** [2-3 sentences: which parts of brain/full.md drove this — cite the specific principle or pattern by name]
 
