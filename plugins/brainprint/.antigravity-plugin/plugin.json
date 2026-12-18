@@ -1,0 +1,9 @@
+{
+  "name": "brainprint",
+  "version": "0.1.0",
+  "displayName": "{{owner's}} brain advisory",
+  "description": "Adds lightweight recommendations from {{owner's}} generated brain when meaningful choices arise.",
+  "author": {
+    "name": "brainprint"
+  }
+}

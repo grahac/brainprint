@@ -1,0 +1,11 @@
+{
+  "brainprint-advisory": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/advisory_hook.py --format antigravity",
+        "timeout": 3
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install brainprint's /decide skill and advisory into Pi, Codex and Claude Code.
+# Install brainprint's /decide skill and advisory into Pi, Codex, Claude Code and Antigravity.
 # Writes only under $HOME. Never overwrites a file brainprint did not install.
 # Run from anywhere: bash install.sh
 set -euo pipefail
@@ -9,26 +9,7 @@ ENGINE="$PYTHONPATH"
 SKILL="$ENGINE/skills/decide/SKILL.md"
 EXTENSION="$ENGINE/integrations/pi/brainprint-advisory.ts"
 
-# target|source symlinks, for the harnesses that exist under $HOME.
-LINKS=()
-if [ -d "$HOME/.pi/agent" ]; then
-  LINKS+=("$HOME/.pi/agent/skills/decide/SKILL.md|$SKILL")
-  LINKS+=("$HOME/.pi/agent/extensions/brainprint-advisory.ts|$EXTENSION")
-fi
-if [ -d "$HOME/.codex" ]; then LINKS+=("$HOME/.codex/skills/decide/SKILL.md|$SKILL"); fi
-if [ -d "$HOME/.agents" ]; then LINKS+=("$HOME/.agents/skills/decide/SKILL.md|$SKILL"); fi
-if [ -d "$HOME/.claude" ]; then LINKS+=("$HOME/.claude/commands/decide.md|$SKILL"); fi
-
 fail() { echo "brainprint: $1" >&2; exit 1; }
-
-# 1. Check everything before writing anything.
-for link in ${LINKS[@]+"${LINKS[@]}"}; do
-  target="${link%%|*}"; source="${link#*|}"
-  if [ -L "$target" ] && [ "$(readlink "$target")" = "$source" ]; then continue; fi
-  if [ -e "$target" ] || [ -L "$target" ]; then
-    fail "refusing to overwrite $target (not installed by brainprint); move it aside and re-run."
-  fi
-done
 
 CONFIG="$(python3 -c 'from pipeline import config; print(config.config_path())')"
 PLUGIN=""
@@ -40,6 +21,31 @@ if [ -f "$CONFIG" ]; then
     *) fail "the rendered plugin would land at $PLUGIN, outside \$HOME; set brain_dir under \$HOME." ;;
   esac
 fi
+
+# target|source symlinks, for the harnesses that exist under $HOME.
+LINKS=()
+if [ -d "$HOME/.pi/agent" ]; then
+  LINKS+=("$HOME/.pi/agent/skills/decide/SKILL.md|$SKILL")
+  LINKS+=("$HOME/.pi/agent/extensions/brainprint-advisory.ts|$EXTENSION")
+fi
+if [ -d "$HOME/.codex" ]; then LINKS+=("$HOME/.codex/skills/decide/SKILL.md|$SKILL"); fi
+if [ -d "$HOME/.agents" ]; then LINKS+=("$HOME/.agents/skills/decide/SKILL.md|$SKILL"); fi
+if [ -d "$HOME/.claude" ]; then LINKS+=("$HOME/.claude/commands/decide.md|$SKILL"); fi
+if [ -d "$HOME/.gemini/config" ]; then
+  LINKS+=("$HOME/.gemini/config/skills/decide/SKILL.md|$SKILL")
+  if [ -n "$PLUGIN" ]; then
+    LINKS+=("$HOME/.gemini/config/plugins/brainprint|$PLUGIN")
+  fi
+fi
+
+# 1. Check everything before writing anything.
+for link in ${LINKS[@]+"${LINKS[@]}"}; do
+  target="${link%%|*}"; source="${link#*|}"
+  if [ -L "$target" ] && [ "$(readlink "$target")" = "$source" ]; then continue; fi
+  if [ -e "$target" ] || [ -L "$target" ]; then
+    fail "refusing to overwrite $target (not installed by brainprint); move it aside and re-run."
+  fi
+done
 
 # 2. Write.
 echo "=== Installing brainprint ==="
@@ -55,7 +61,7 @@ for link in ${LINKS[@]+"${LINKS[@]}"}; do
   ln -sfn "$source" "$target"
   echo "✓ $target"
 done
-if [ ${#LINKS[@]} -eq 0 ]; then echo "✗ no ~/.pi/agent, ~/.codex, ~/.agents or ~/.claude found"; fi
+if [ ${#LINKS[@]} -eq 0 ]; then echo "✗ no ~/.pi/agent, ~/.codex, ~/.agents, ~/.claude or ~/.gemini/config found"; fi
 
 cat <<EOF
 

@@ -11,7 +11,11 @@ from pathlib import Path
 from pipeline import config, mine, sessions
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "plugins" / "brainprint"
-MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
+MANIFESTS = (
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    ".antigravity-plugin/plugin.json",
+)
 MARKETPLACE = "brainprint-local"  # `claude|codex plugin marketplace add <brain_dir>` registers it
 
 

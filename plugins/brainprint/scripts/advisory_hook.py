@@ -43,6 +43,30 @@ def advisory_path(cwd: str | None) -> Path | None:
     return path.parent / Path(config["brain_dir"]).expanduser() / "plugin" / "advisory.md"
 
 
+def output_format(argv: list[str], event: dict) -> str:
+    """Detect Antigravity vs Claude Code / Codex output schema."""
+    for i, arg in enumerate(argv[1:], start=1):
+        if arg == "--format" and i + 1 < len(argv):
+            return argv[i + 1].lower()
+        if arg.startswith("--format="):
+            return arg.split("=", 1)[1].lower()
+    if any(k in event for k in ("hookEventName", "conversationId", "workspacePaths")):
+        return "antigravity"
+    return "claude"
+
+
+def event_cwd(event: dict) -> str | None:
+    cwd = event.get("cwd")
+    if cwd:
+        return cwd
+    workspaces = event.get("workspacePaths")
+    if isinstance(workspaces, list) and workspaces:
+        first = workspaces[0]
+        if isinstance(first, str) and first:
+            return first
+    return None
+
+
 def main() -> int:
     try:
         event = json.loads(sys.stdin.read() or "{}")
@@ -54,13 +78,13 @@ def main() -> int:
         print("{}")
         return 0
 
-    event_name = event.get("hook_event_name")
+    event_name = event.get("hook_event_name") or event.get("hookEventName")
     if event_name and event_name != "SessionStart":
         print("{}")
         return 0
 
     try:
-        path = advisory_path(event.get("cwd"))
+        path = advisory_path(event_cwd(event))
         if path is None:
             print("{}")
             return 0
@@ -69,16 +93,31 @@ def main() -> int:
         print("{}")
         return 0
 
-    print(
-        json.dumps(
-            {
-                "hookSpecificOutput": {
-                    "hookEventName": "SessionStart",
-                    "additionalContext": advisory,
+    if output_format(sys.argv, event) == "antigravity":
+        print(
+            json.dumps(
+                {
+                    "injectSteps": [
+                        {
+                            "systemMessage": {
+                                "systemMessage": advisory,
+                            }
+                        }
+                    ]
                 }
-            }
+            )
         )
-    )
+    else:
+        print(
+            json.dumps(
+                {
+                    "hookSpecificOutput": {
+                        "hookEventName": "SessionStart",
+                        "additionalContext": advisory,
+                    }
+                }
+            )
+        )
     return 0
 
 

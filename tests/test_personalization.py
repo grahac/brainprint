@@ -79,7 +79,7 @@ class RenderTest(unittest.TestCase):
         self.assertNotIn("}}", text)
         self.assertIn("never grants authority", text)
 
-    def test_both_plugin_manifests_name_owner(self):
+    def test_all_plugin_manifests_name_owner(self):
         plugin = self.installed("Chris")
         for kind in (".claude-plugin", ".codex-plugin"):
             manifest = json.loads((plugin / kind / "plugin.json").read_text())
@@ -87,10 +87,16 @@ class RenderTest(unittest.TestCase):
             self.assertIn("Chris' brain", iface["displayName"], kind)
             self.assertIn("Chris' brain", iface["defaultPrompt"], kind)
             self.assertNotIn("{{", json.dumps(manifest), kind)
+        agy_manifest = json.loads((plugin / ".antigravity-plugin" / "plugin.json").read_text())
+        self.assertEqual(agy_manifest["name"], "brainprint")
+        self.assertIn("Chris' brain", agy_manifest["displayName"])
+        self.assertIn("Chris' generated brain", agy_manifest["description"])
+        self.assertNotIn("{{", json.dumps(agy_manifest))
 
     def test_plugin_copy_carries_hook(self):
         plugin = self.installed("Dana")
         self.assertTrue((plugin / "hooks" / "hooks.json").is_file())
+        self.assertTrue((plugin / "hooks.json").is_file())
         self.assertTrue((plugin / "scripts" / "advisory_hook.py").is_file())
 
     def test_missing_page_is_an_error(self):
@@ -117,8 +123,8 @@ class HookTest(unittest.TestCase):
                     if not k.startswith("BRAINPRINT_")}
         self.env["HOME"] = str(self.tmp / "home")
 
-    def run_hook(self, event=None, **env):
-        out = subprocess.run([sys.executable, str(HOOK)],
+    def run_hook(self, event=None, args=(), **env):
+        out = subprocess.run([sys.executable, str(HOOK), *args],
                              input=json.dumps(event or {"hook_event_name": "SessionStart"}),
                              capture_output=True, text=True, env={**self.env, **env},
                              check=True)
@@ -136,6 +142,39 @@ class HookTest(unittest.TestCase):
         self.assertEqual(result["hookSpecificOutput"]["hookEventName"], "SessionStart")
         self.assertIn("Dana's brain recommends", context)
         self.assertIn(PAGE, context)
+
+    def test_antigravity_format_injects_system_message(self):
+        home = self.rendered_home()
+        event = {
+            "conversationId": "conv-123",
+            "hookEventName": "SessionStart",
+            "workspacePaths": [str(self.tmp / "dev")],
+            "cwd": str(self.tmp / "dev"),
+        }
+        for args in ((), ("--format", "antigravity")):
+            result = self.run_hook(event, args=args, BRAINPRINT_HOME=home)
+            self.assertEqual(list(result.keys()), ["injectSteps"])
+            steps = result["injectSteps"]
+            self.assertEqual(len(steps), 1)
+            msg = steps[0]["systemMessage"]["systemMessage"]
+            self.assertIn("Dana's brain recommends", msg)
+            self.assertIn(PAGE, msg)
+
+    def test_antigravity_non_session_start_is_empty(self):
+        home = self.rendered_home()
+        event = {"conversationId": "conv-123", "hookEventName": "PreToolUse"}
+        self.assertEqual(self.run_hook(event, args=("--format", "antigravity"), BRAINPRINT_HOME=home), {})
+
+    def test_antigravity_scope_falls_back_to_workspace_paths(self):
+        home = self.rendered_home()
+        cfg_path = Path(home) / "brainprint.config.json"
+        cfg = json.loads(cfg_path.read_text())
+        cfg["scope"] = [str(self.tmp / "dev")]
+        cfg_path.write_text(json.dumps(cfg))
+        in_ev = {"hookEventName": "SessionStart", "workspacePaths": [str(self.tmp / "dev" / "p")]}
+        out_ev = {"hookEventName": "SessionStart", "workspacePaths": [str(self.tmp / "other")]}
+        self.assertIn("injectSteps", self.run_hook(in_ev, args=("--format", "antigravity"), BRAINPRINT_HOME=home))
+        self.assertEqual({}, self.run_hook(out_ev, args=("--format", "antigravity"), BRAINPRINT_HOME=home))
 
     def test_disabled_is_empty(self):
         home = self.rendered_home()

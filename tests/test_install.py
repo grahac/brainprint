@@ -8,12 +8,13 @@ from tests.test_personalization import make_brain
 
 ROOT = Path(__file__).resolve().parent.parent
 INSTALL = ROOT / "install.sh"
-HARNESS_ROOTS = (".pi/agent", ".codex", ".claude")
+HARNESS_ROOTS = (".pi/agent", ".codex", ".claude", ".gemini/config")
 TARGETS = (
     ".pi/agent/skills/decide/SKILL.md",
     ".pi/agent/extensions/brainprint-advisory.ts",
     ".codex/skills/decide/SKILL.md",
     ".claude/commands/decide.md",
+    ".gemini/config/skills/decide/SKILL.md",
 )
 
 
@@ -55,6 +56,11 @@ class InstallTest(unittest.TestCase):
         self.assertIn("brain/full.md", (self.home / TARGETS[0]).read_text())
         plugin = self.brain / "plugin"
         self.assertIn("Dana's brain recommends", (plugin / "advisory.md").read_text())
+        agy_plugin = self.home / ".gemini" / "config" / "plugins" / "brainprint"
+        self.assertTrue(agy_plugin.is_symlink())
+        self.assertEqual(agy_plugin.resolve(), plugin.resolve())
+        self.assertTrue((agy_plugin / "hooks.json").is_file())
+        self.assertTrue((agy_plugin / ".antigravity-plugin" / "plugin.json").is_file())
         self.assertEqual(tree(self.outside), ["keep.txt"])
         self.assertEqual(sorted(p.name for p in self.tmp.iterdir()), ["home", "outside"])
         self.assertEqual(engine_tree(), self.engine_before)
