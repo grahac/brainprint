@@ -1,4 +1,4 @@
-"""`brainprint init | score | refresh` (R5, R7, R8, spec §5.1).
+"""`brainprint init | score | refresh | mode` (R5, R7, R8, spec §5.1).
 
 init:    config -> pairs -> held-out brain + score -> installed brain -> install
 score:   pairs (reused when present) -> held-out brain + score; never installs
@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from pipeline import config, decisions, llm, mine, score, sessions
+from pipeline import config, decisions, llm, mine, render, score, sessions
 
 INSTALL_SH = Path(__file__).resolve().parent.parent / "install.sh"
 # Default session stores, relative to the user's HOME.
@@ -135,6 +135,8 @@ def main(argv=None, miner=None, scorer=None, installer=None):
     init_p.add_argument("--yes", action="store_true", help="agree to send session excerpts without asking")
     sub.add_parser("score", help="re-run the held-out score; never installs")
     sub.add_parser("refresh", help="regenerate and reinstall the brain")
+    mode_p = sub.add_parser("mode", help="show or change the default mode without mining")
+    mode_p.add_argument("mode", nargs="?", choices=config.MODES)
     args = parser.parse_args(argv)
 
     try:
@@ -144,6 +146,11 @@ def main(argv=None, miner=None, scorer=None, installer=None):
         elif args.command == "init":
             print(f"using existing {path}")
         cfg = config.load()
+        if args.command == "mode":
+            if args.mode:
+                render.set_mode(cfg, args.mode)
+            print(f"Default mode: {args.mode or cfg['mode']}")
+            return 0
     except config.ConfigError as e:
         fail(str(e).removeprefix("brainprint: "), 2)
     if args.command == "init":

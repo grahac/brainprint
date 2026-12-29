@@ -42,15 +42,41 @@ def plugin_dir(cfg):
     return cfg["brain_dir"] / "plugin"
 
 
+def advisory_text(cfg):
+    if cfg["mode"] == "off":
+        return ""
+    page = mine.page_text(cfg["brain_dir"] / "brain")
+    template = (TEMPLATE / "advisory.md").read_text().replace("{{mode}}", cfg["mode"])
+    return fill(template, cfg["owner_name"], page)
+
+
+def set_mode(cfg, mode):
+    """Update only the saved preference and the prompt read by all installed clients."""
+    path = config.config_path().resolve()
+    prompt = plugin_dir(cfg) / "advisory.md"
+    if not prompt.is_file():
+        raise config.ConfigError("brainprint: install the plugin before changing modes.")
+    if not all(p.resolve().is_relative_to(Path.home().resolve()) for p in (path, prompt)):
+        raise config.ConfigError("brainprint: mode changes can only write under your home directory.")
+    text = advisory_text({**cfg, "mode": mode})
+    original = path.read_text()
+    sessions.write_json(path, {**json.loads(original), "mode": mode})
+    try:
+        sessions.write_atomic(prompt, text)
+    except OSError:
+        sessions.write_atomic(path, original)
+        raise
+
+
 def install(cfg):
     """Write the rendered plugin to `<brain_dir>/plugin/` and return that path."""
     owner = cfg["owner_name"]
-    page = mine.page_text(cfg["brain_dir"] / "brain")
+    text = advisory_text(cfg)
     out = plugin_dir(cfg)
     tmp = out.with_name("plugin.tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     shutil.copytree(TEMPLATE, tmp, ignore=shutil.ignore_patterns("__pycache__"))
-    (tmp / "advisory.md").write_text(fill((TEMPLATE / "advisory.md").read_text(), owner, page))
+    (tmp / "advisory.md").write_text(text)
     for rel in MANIFESTS:
         manifest = fill_json(json.loads((TEMPLATE / rel).read_text()), owner)
         sessions.write_json(tmp / rel, manifest, ensure_ascii=False)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inject the owner's rendered, recommendation-only advisory once per session."""
+"""Inject the owner's rendered Brainprint instructions once per session."""
 
 from __future__ import annotations
 
@@ -89,6 +89,9 @@ def main() -> int:
             print("{}")
             return 0
         advisory = path.read_text(encoding="utf-8").strip()
+        if not advisory:
+            print("{}")
+            return 0
     except OSError:
         print("{}")
         return 0

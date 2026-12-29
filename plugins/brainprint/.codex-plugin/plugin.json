@@ -7,8 +7,8 @@
   },
   "interface": {
     "displayName": "{{owner's}} brain advisory",
-    "shortDescription": "Recommend from {{owner's}} preferences without acting.",
-    "longDescription": "Adds a compact advisory instruction to each session. When a meaningful product or technical fork appears, the agent gives one recommendation grounded in {{owner's}} generated brain. Recommendations never grant authority or trigger actions.",
+    "shortDescription": "Use {{owner's}} preferences in Advisory or Autopilot mode.",
+    "longDescription": "Advisory recommends what to do at meaningful choices. Autopilot continues through reversible work within the authorized task. Both preserve approval requirements.",
     "developerName": "brainprint",
     "category": "Productivity",
     "capabilities": [

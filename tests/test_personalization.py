@@ -106,6 +106,22 @@ class RenderTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             render.install(config.load())
 
+    def test_failed_prompt_write_restores_saved_mode(self):
+        prompt = self.installed("Dana") / "advisory.md"
+        before = prompt.read_text()
+        write = render.sessions.write_atomic
+
+        def fail_prompt(path, text):
+            if path == prompt:
+                raise OSError("cannot write prompt")
+            write(path, text)
+
+        with mock.patch.object(render.sessions, "write_atomic", side_effect=fail_prompt):
+            with self.assertRaisesRegex(OSError, "cannot write prompt"):
+                render.set_mode(config.load(), "autopilot")
+        self.assertEqual(config.load()["mode"], "advisory")
+        self.assertEqual(prompt.read_text(), before)
+
     def test_engine_templates_have_no_owner_name(self):
         for path in (ROOT / "plugins" / "brainprint").rglob("*"):
             if path.is_file() and path.suffix in {".md", ".json", ".py"}:
@@ -142,6 +158,50 @@ class HookTest(unittest.TestCase):
         self.assertEqual(result["hookSpecificOutput"]["hookEventName"], "SessionStart")
         self.assertIn("Dana's brain recommends", context)
         self.assertIn(PAGE, context)
+        self.assertIn("Default mode: advisory", context)
+
+    def test_mode_changes_without_mining_and_survives_reinstall(self):
+        home = self.rendered_home()
+        env = {**self.env, "BRAINPRINT_HOME": home}
+        path = Path(home) / "brainprint.config.json"
+        original = json.loads(path.read_text())
+        for mode in ("autopilot", "off", "advisory"):
+            subprocess.run([sys.executable, str(ROOT / "brainprint"), "mode", mode],
+                           env=env, capture_output=True, check=True)
+            self.assertEqual(json.loads(path.read_text()), {**original, "mode": mode})
+            result = self.run_hook(BRAINPRINT_HOME=home)
+            if mode == "off":
+                self.assertEqual(result, {})
+            else:
+                text = result["hookSpecificOutput"]["additionalContext"]
+                self.assertIn(f"Default mode: {mode}", text)
+                self.assertIn(PAGE, text)
+                for phrase in ("brain autopilot", "brain advisory", "brain off",
+                               "report-only", "reversible", "major", "approval"):
+                    self.assertIn(phrase, text)
+            with mock.patch.dict(os.environ, env, clear=True):
+                render.install(config.load())
+            self.assertEqual(result, self.run_hook(BRAINPRINT_HOME=home))
+
+    def test_unknown_mode_does_not_change_the_installed_advisory(self):
+        home = self.rendered_home()
+        before = self.run_hook(BRAINPRINT_HOME=home)
+        result = subprocess.run([sys.executable, str(ROOT / "brainprint"), "mode", "auto"],
+                                env={**self.env, "BRAINPRINT_HOME": home}, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(before, self.run_hook(BRAINPRINT_HOME=home))
+        self.assertNotIn("mode", json.loads((Path(home) / "brainprint.config.json").read_text()))
+
+    def test_invalid_saved_mode_explains_how_to_repair_the_config(self):
+        home = self.rendered_home()
+        path = Path(home) / "brainprint.config.json"
+        path.write_text(json.dumps({**json.loads(path.read_text()), "mode": "auto"}))
+        result = subprocess.run([sys.executable, str(ROOT / "brainprint"), "mode", "advisory"],
+                                env={**self.env, "BRAINPRINT_HOME": home},
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(f"Edit 'mode' in {path}", result.stderr)
+        self.assertIn("advisory, autopilot, off", result.stderr)
 
     def test_antigravity_format_injects_system_message(self):
         home = self.rendered_home()

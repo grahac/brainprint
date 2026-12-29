@@ -11,7 +11,25 @@ It also measures itself. It builds a brain from your older history and tests it 
 - **The advisory.** A one-page summary of how you decide, loaded at the start of each Claude Code, Codex, Pi and Antigravity session. When the agent reaches a real choice, it lists all actions it recommends now, in order, with dependencies and separate approval requirements marked. A single action stays one line. It stays quiet for routine work.
 - **`/decide`** (`$decide` in Codex; also installed as a Pi and Antigravity skill). Asks for a full prediction on a pending choice. It reads the long version of your brain and reports the complete course of action it recommends now, which of your habits drove that, and how sure it is.
 
-Both are advice only. Neither gives an agent permission to deploy, delete, send anything or touch production.
+Advisory is the default. You can turn on Autopilot for work you've authorized. Neither mode nor `/decide` grants permission to deploy, delete, send anything or touch production.
+
+## Choose a mode
+
+Run `./brainprint mode` from the checkout to see your saved default. Choose a mode after installation.
+
+| Command | Behavior |
+| --- | --- |
+| `./brainprint mode autopilot` | The agent explains meaningful choices as it works, takes reversible steps within the task, checks results and continues. |
+| `./brainprint mode advisory` | The agent recommends a course of action and waits at meaningful decisions. |
+| `./brainprint mode off` | Disable Brainprint guidance. Use the CLI to turn it back on. |
+
+For a single conversation with Brainprint loaded, say `brain advisory`, `brain autopilot` or `brain off`. The latest direct request applies for that conversation. These are instructions the agent follows in chat. They leave your saved default unchanged.
+
+For example, when asked to fix a bug, Autopilot can reproduce it, add a test, fix the code and verify the result in one pass. It pauses before a major design decision, an irreversible action, a scope change or a step needing approval. A request for analysis or a plan still ends with the analysis or plan. Existing permissions always apply. Brainprint guides the agent through its prompt and cannot restart a stopped agent or enforce permissions.
+
+The mode command updates `mode` in your configuration and regenerates only the session instructions from your existing brain. It makes no model calls. Use the command to change modes so the installed instructions stay in sync.
+
+Codex and Claude Code load the default when a session starts. **Pi picks up a changed default on the next message, even in open conversations.** To keep a Pi conversation in Advisory while changing your default to Autopilot, say `brain advisory` in that conversation first.
 
 ## Example
 
