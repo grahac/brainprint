@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 FILENAME = "brainprint.config.json"
+MODES = ("advisory", "autopilot", "off")
 REQUIRED = ("owner_name", "brain_dir", "private_dir", "session_sources",
             "miner_cmd", "scorer_cmd", "holdout_days", "max_pairs")
 
@@ -47,6 +48,9 @@ def load():
     if not path.is_file():
         no_brain(path)
     cfg = json.loads(path.read_text())
+    if cfg.setdefault("mode", "advisory") not in MODES:
+        raise ConfigError(f"brainprint: invalid mode. Edit 'mode' in {path} to one of "
+                          f"{', '.join(MODES)}, then run `brainprint mode <mode>` to apply it.")
     for key in REQUIRED:
         if key not in cfg:
             raise missing(key, path)

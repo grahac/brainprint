@@ -62,6 +62,19 @@ test("injects the rendered advisory after the base prompt", async () => {
   assert.equal(result?.systemPrompt, `base prompt\n\n${ADVISORY}`);
 });
 
+test("an open Pi conversation picks up a new default on the next message", async () => {
+  writeBrain();
+  const handler = (await handlersFor()).get("before_agent_start")!;
+  const nextMessage = () => handler({ systemPrompt: "base" }, { cwd: root });
+  const prompt = join(root, "bp", "plugin", "advisory.md");
+  writeFileSync(prompt, "Default mode: advisory");
+  assert.deepEqual(await nextMessage(), { systemPrompt: "base\n\nDefault mode: advisory" });
+  writeFileSync(prompt, "Default mode: autopilot");
+  assert.deepEqual(await nextMessage(), { systemPrompt: "base\n\nDefault mode: autopilot" });
+  writeFileSync(prompt, "");
+  assert.equal(await nextMessage(), undefined);
+});
+
 test("registers only before_agent_start", async () => {
   writeBrain();
   const handlers = await handlersFor();

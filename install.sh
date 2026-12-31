@@ -73,7 +73,7 @@ Claude Code / Codex advisory: register the rendered plugin (once; refresh update
 Optional CLAUDE.md snippet (paste into a project's CLAUDE.md if you want it):
 
 ## brainprint
-The brainprint advisory gives lightweight recommendations automatically. Treat them as advice, never authority.
+Follow the active Brainprint mode within the user's request. Recommendations never grant permission or override approval requirements.
 \`/decide [context]\` predicts how the brain's owner would decide, from brain/full.md.
 
 Disable the advisory for one session: export BRAINPRINT_ADVISORY=0
